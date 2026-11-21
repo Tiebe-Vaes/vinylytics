@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Download, Share, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { CARD_SIZES, FIELDS, cardOptions, type CardFormat, type CardKind } from "@/lib/card-options";
-import { MAX_COMBO, specBackground, specOptions, type CardSpec } from "@/lib/card-spec";
+import { MAX_COMBO, MAX_MIXTAPE, specBackground, specOptions, type CardSpec } from "@/lib/card-spec";
 import { cropPhoto, dragFocus, photoRect } from "@/lib/photo-crop";
 import { apiFetch } from "@/lib/api-fetch";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,7 @@ async function renderWithPhoto(src: string, photo: Photo, signal: AbortSignal): 
   return specPng(spec, artwork, options, { src: cropPhoto(photo.image, width, height, photo.x, photo.y, photo.zoom, specBackground(spec, options), photo.opacity) });
 }
 
-export default function CardComposer({ href, filename, title = "Share card", defaultInk = "cobalt", scope, preview, combo, rename, onClose }: ShareButtonProps & { onClose: () => void }) {
+export default function CardComposer({ href, filename, title = "Share card", defaultInk = "cobalt", scope, preview, combo, rename, mixtape: startMixtape, onClose }: ShareButtonProps & { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const headingId = useId();
   const base = new URL(href, "https://vinylytics.invalid");
@@ -52,6 +52,9 @@ export default function CardComposer({ href, filename, title = "Share card", def
   const [shareError, setShareError] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [comboIds, setComboIds] = useState<string[]>(() => (combo ? [combo.first] : []));
+  // Mixtape: up to ten stats as a cassette tracklist; combo: up to four as tiles.
+  const [mixtape, setMixtape] = useState(Boolean(startMixtape));
+  const maxPicks = mixtape ? MAX_MIXTAPE : MAX_COMBO;
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [drag, setDrag] = useState<{ x0: number; y0: number; dx: number; dy: number } | null>(null);
   // Confirmation lives in the dialog: a toast would sit behind the modal's top layer.
@@ -59,6 +62,7 @@ export default function CardComposer({ href, filename, title = "Share card", def
   if (comboIds.length > 1) {
     base.searchParams.delete("slide");
     base.searchParams.set("slides", comboIds.join(","));
+    if (mixtape) base.searchParams.set("layout", "mixtape");
   }
   // Combos and the poster have their own layout; visual and facts don't apply to them.
   const ownLayout = comboIds.length > 1 || base.searchParams.get("slide") === "poster";
@@ -195,7 +199,7 @@ export default function CardComposer({ href, filename, title = "Share card", def
     <dialog ref={dialog} aria-labelledby={headingId} onCancel={(event) => { event.preventDefault(); event.stopPropagation(); dismiss(); }}
       className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-ground p-0 text-text backdrop:bg-black/80 md:m-auto md:h-auto md:max-h-[94dvh] md:w-[min(95vw,64rem)] md:border md:border-strong">
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-rule bg-ground px-4 py-2">
-        <h2 id={headingId} className="min-w-0 text-lg font-semibold break-words">{comboIds.length > 1 ? `${comboIds.length} cards in one` : title}</h2>
+        <h2 id={headingId} className="min-w-0 text-lg font-semibold break-words">{comboIds.length > 1 ? (mixtape ? `Your mixtape · ${comboIds.length} tracks` : `${comboIds.length} cards in one`) : title}</h2>
         <Button variant="ghost" className="size-11" aria-label="Close" onClick={dismiss}><X aria-hidden="true" /></Button>
       </header>
       <div className="md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start md:gap-6 md:p-4">
@@ -239,12 +243,16 @@ export default function CardComposer({ href, filename, title = "Share card", def
           <div className="min-h-48">
             {panel === "what" && combo && (
               <fieldset>
-                <legend className="mb-1 font-semibold">Which stats?</legend>
-                <p className="mb-2 text-xs text-muted-text">Put up to {MAX_COMBO} stats on one card.</p>
+                <legend className="mb-2 font-semibold">Make it</legend>
+                <div className="mb-4 grid grid-cols-2 gap-2">
+                  <button type="button" className={choice} aria-pressed={!mixtape} onClick={() => { reset(); setMixtape(false); setComboIds((ids) => ids.slice(0, MAX_COMBO)); }}>Combo card · up to {MAX_COMBO}</button>
+                  <button type="button" className={choice} aria-pressed={mixtape} onClick={() => { reset(); setMixtape(true); }}>Your mixtape · up to {MAX_MIXTAPE}</button>
+                </div>
+                <p className="mb-2 text-xs text-muted-text">{mixtape ? "Pick up to ten stats: they become the tracklist of your own cassette." : "Put up to four stats on one card."} {comboIds.length} picked.</p>
                 <div className="grid gap-1">
                   {combo.options.map((o) => {
                     const on = comboIds.includes(o.id);
-                    const locked = o.id === combo.first || (!on && comboIds.length >= MAX_COMBO);
+                    const locked = o.id === combo.first || (!on && comboIds.length >= maxPicks);
                     return (
                       <label key={o.id} className={cn("flex min-h-11 items-center gap-3 border-b border-rule text-sm", locked && !on && "opacity-50")}>
                         <input type="checkbox" className="size-4 accent-[var(--text)]" checked={on} disabled={locked}

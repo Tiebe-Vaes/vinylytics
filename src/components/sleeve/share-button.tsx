@@ -19,6 +19,8 @@ export type ShareButtonProps = {
   combo?: { first: string; options: { id: string; label: string }[] };
   /** Era cards: the era's id and current name, renamed from the share flow's Details step. */
   rename?: { eraId: string; name: string };
+  /** Open straight on the mixtape (up to ten stats on one cassette). Needs `combo`. */
+  mixtape?: boolean;
 };
 
 export function ShareButton(props: ShareButtonProps) {

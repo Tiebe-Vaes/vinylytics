@@ -13,6 +13,7 @@ export type PosterArtist = { name: string; minutes: number };
 export type CardSpec =
   | { type: "content"; card: CardContent }
   | { type: "combo"; year: number; ink: InkId; tiles: ComboTile[]; demo?: boolean }
+  | { type: "mixtape"; year: number; ink: InkId; tiles: ComboTile[]; demo?: boolean }
   | { type: "poster"; year: number; ink: InkId; artists: PosterArtist[]; minutes: number; streak: number; demo?: boolean };
 
 /** Marks a spec as demo data, so its footer says "Synthetic demo history". */
@@ -22,6 +23,8 @@ export function withDemo(spec: CardSpec, demo: boolean): CardSpec {
 
 /** Combos hold two to four slides. */
 export const MAX_COMBO = 4;
+/** A mixtape holds up to ten stats, five a side. */
+export const MAX_MIXTAPE = 10;
 
 const n = (v: number) => Math.round(v).toLocaleString("en-GB");
 
@@ -35,7 +38,7 @@ export function specOptions(q: URLSearchParams, spec: CardSpec): CardOptions {
 /** The colour behind a card's content. A combo's tiles carry their own inks, so its frame is the dark
  * record colour: an ink frame would swallow a same-ink tile. */
 export function specBackground(spec: CardSpec, options: CardOptions): string {
-  return spec.type === "combo" ? "#0f0f10" : inkHex(options.ink);
+  return spec.type === "combo" || spec.type === "mixtape" ? "#0f0f10" : inkHex(options.ink);
 }
 
 export function specElement(spec: CardSpec, artwork: string | null, options: CardOptions, photo?: CardPhoto | null) {
@@ -53,6 +56,7 @@ export function specElement(spec: CardSpec, artwork: string | null, options: Car
     </div>
   );
   if (spec.type === "combo") return { size, element: frame(comboTiles(spec, story)) };
+  if (spec.type === "mixtape") return { size, element: frame(mixtape(spec, options.ink, story)) };
   return { size, element: frame(posterBody(spec, story)) };
 }
 
@@ -103,6 +107,49 @@ function posterBody(spec: Extract<CardSpec, { type: "poster" }>, story: boolean)
       <div style={{ display: "flex", justifyContent: "center", gap: 40, fontSize: 30, fontWeight: 600 }}>
         <span>{`${n(spec.minutes)} MINUTES`}</span>
         {spec.streak > 1 && <span>{`${n(spec.streak)}-DAY STREAK`}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** Your year as a cassette: a tape in your ink with your year on the label, the stats as its tracklist, side A and B. */
+function mixtape(spec: Extract<CardSpec, { type: "mixtape" }>, ink: CardOptions["ink"], story: boolean) {
+  const tiles = spec.tiles.slice(0, MAX_MIXTAPE);
+  const body = inkHex(ink);
+  const fg = inkText(body);
+  const reel = (
+    <div style={{ display: "flex", width: 104, height: 104, borderRadius: 52, background: "#eeebe4", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ display: "flex", width: 44, height: 44, borderRadius: 22, background: "#0f0f10", border: "8px solid #8a857c" }} />
+    </div>
+  );
+  const half = Math.ceil(tiles.length / 2);
+  const side = (label: string, list: ComboTile[], from: number) => (
+    <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, gap: story ? 14 : 10 }}>
+      <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: 4, opacity: 0.7 }}>{`SIDE ${label}`}</span>
+      {list.map((t, i) => (
+        <div key={t.id} style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
+          <span style={{ ...display, width: 48, fontSize: 30, opacity: 0.7 }}>{`${label}${from + i + 1}`}</span>
+          <span style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
+            <span style={{ fontSize: 20, opacity: 0.75 }}>{t.kicker}</span>
+            <span style={{ ...display, fontSize: story ? 44 : 32, lineHeight: 1, wordBreak: "break-word" }}>{t.headline}</span>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <div style={{ position: "relative", display: "flex", flexDirection: "column", flex: 1, gap: story ? 40 : 28 }}>
+      <div style={{ display: "flex", flexDirection: "column", alignSelf: "center", width: 760, height: story ? 470 : 400, borderRadius: 28, background: body, color: fg, padding: 32, gap: 20, boxShadow: "0 18px 0 rgba(0,0,0,0.35)" }}>
+        <div style={{ display: "flex", flexDirection: "column", background: "#eeebe4", color: "#0f0f10", borderRadius: 10, padding: "14px 24px", gap: 2 }}>
+          <span style={{ fontSize: 20, fontWeight: 600, letterSpacing: 4 }}>C90 · VINYLYTICS</span>
+          <span style={{ ...display, fontSize: 58, lineHeight: 1 }}>{`My ${spec.year} mixtape`}</span>
+        </div>
+        <div style={{ display: "flex", alignSelf: "center", alignItems: "center", gap: 120, background: "rgba(0,0,0,0.35)", borderRadius: 60, padding: "16px 40px" }}>{reel}{reel}</div>
+      </div>
+      {/* Post: the two sides next to each other, like the back of a J-card; story: stacked. */}
+      <div style={{ display: "flex", flexDirection: story ? "column" : "row", gap: story ? 30 : 32 }}>
+        {side("A", tiles.slice(0, half), 0)}
+        {tiles.length > half && side("B", tiles.slice(half), 0)}
       </div>
     </div>
   );

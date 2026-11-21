@@ -71,6 +71,18 @@ async function Extras({year,recap}:{year:number;recap:Awaited<ReturnType<typeof 
   return <>
     <PlayMyYear year={year} items={items}/>
     <Deck year={year} items={items}/>
+    {/* The mixtape: its own loud entry, so "put your year together" is never hidden in a menu. */}
+    {items.length > 2 && <section aria-labelledby="mixtape" className="my-10 grid gap-4 border-2 border-text bg-[repeating-linear-gradient(135deg,#d9a21b_0_14px,#c8901a_14px_28px)] p-5 text-[#0f0f10] sm:grid-cols-[1fr_auto] sm:items-center sm:p-7">
+      <div>
+        <p className="text-xs font-bold tracking-widest uppercase">Side A · Side B</p>
+        <h2 id="mixtape" className="display mt-1 text-4xl leading-none sm:text-6xl">Make your {year} mixtape</h2>
+        <p className="mt-2 max-w-prose text-sm">Pick up to ten of your stats. They become the tracklist of your own cassette, ready to post.</p>
+      </div>
+      <div className="[&_button]:bg-[#0f0f10] [&_button]:text-[#eeebe4]">
+        <ShareButton href={items[0].href} filename={`vinylytics-${year}-mixtape.png`} title="Your mixtape" defaultInk="mustard" label="Make my mixtape"
+          mixtape combo={{ first: items[0].id, options: items.filter(it => it.id !== "poster").map(({id, label}) => ({id, label})) }}/>
+      </div>
+    </section>}
     {artists.length > 0 && <CompareCard year={year} code={encodeTaste(year, artists.map(a => a.name))}/>}
   </>;
 }

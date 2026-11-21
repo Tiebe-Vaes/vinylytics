@@ -1,5 +1,5 @@
 import { renderCard, renderSpec } from "@/lib/card";
-import { MAX_COMBO } from "@/lib/card-spec";
+import { MAX_COMBO, MAX_MIXTAPE } from "@/lib/card-spec";
 import { isOwner } from "@/lib/owner";
 import { getRecap } from "@/lib/spotify/recap";
 import { getRecapExtras } from "@/lib/spotify/recap-extras";
@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * The year recap as a card: `slide=<id>` one stat, `slides=a,b,c` a combo of up
- * to four, `slide=poster` the festival lineup, nothing the yearly summary.
+ * to four (`layout=mixtape`: up to ten on a cassette), `slide=poster` the festival lineup,
+ * nothing the yearly summary.
  */
 export async function GET(req: Request) {
   const missing = () => new Response("Not found", { status: 404 });
@@ -33,9 +34,12 @@ export async function GET(req: Request) {
     }
     const slides = recapSlides(recap, extras);
     if (comboIds.length > 1) {
-      const tiles = comboIds.slice(0, MAX_COMBO).map((id) => slides.find((s) => s.id === id)).filter((s) => s !== undefined);
+      // `layout=mixtape`: up to ten stats as a cassette tracklist; otherwise up to four as tiles.
+      const mixtape = q.get("layout") === "mixtape";
+      const tiles = comboIds.slice(0, mixtape ? MAX_MIXTAPE : MAX_COMBO).map((id) => slides.find((s) => s.id === id)).filter((s) => s !== undefined)
+        .map(({ id, kicker, headline, detail, ink }) => ({ id, kicker, headline, detail, ink }));
       if (tiles.length < 2) return missing();
-      return renderSpec(req, { type: "combo", year, ink: "cobalt", tiles: tiles.map(({ id, kicker, headline, detail, ink }) => ({ id, kicker, headline, detail, ink })) });
+      return renderSpec(req, mixtape ? { type: "mixtape", year, ink: "mustard", tiles } : { type: "combo", year, ink: "cobalt", tiles });
     }
     const slide = slides.find((s) => s.id === (slideId ?? comboIds[0]));
     if (!slide) return missing();
