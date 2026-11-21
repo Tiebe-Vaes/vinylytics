@@ -33,15 +33,3 @@ export async function renameEra(form: FormData) {
   dataChanged();
 }
 
-/** Joins an era with the one after it. One tab, so no replay guard is needed. */
-export async function mergeWithNext(form: FormData) {
-  const { eraId, nextEraId } = z.object({ eraId: day, nextEraId: day }).parse({ eraId: form.get("eraId"), nextEraId: form.get("nextEraId") });
-  const { era, next } = await findEra(eraId);
-  if (!next || next.id !== nextEraId) return;
-  const o = schema.eraOverrides;
-  const [existing] = await db().select({ id: o.id }).from(o)
-    .where(and(eq(o.kind, "merge"), eq(o.fromDay, era.start), eq(o.toDay, next.end))).limit(1);
-  if (existing) return;
-  await db().insert(o).values({ id: crypto.randomUUID(), kind: "merge", fromDay: era.start, toDay: next.end });
-  dataChanged();
-}

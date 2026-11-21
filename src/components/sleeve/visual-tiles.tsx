@@ -4,7 +4,7 @@ import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { Check } from "lucide-react";
 import { VISUALS, VISUAL_LABELS, type CardVisual } from "@/lib/card-options";
-import { inkHex, inkText, type InkId } from "@/lib/ink";
+import { inkHex, inkText, type Ink } from "@/lib/ink";
 
 /** A small drawing of each visual's shape, in a 40×50 box like the post card. */
 function Shape({ visual, fg }: { visual: CardVisual; fg: string }) {
@@ -25,12 +25,13 @@ function Shape({ visual, fg }: { visual: CardVisual; fg: string }) {
   }
 }
 
-export function VisualTiles({ value, onChange, ink }: { value: CardVisual; onChange: (v: CardVisual) => void; ink: InkId }) {
+export function VisualTiles({ value, onChange, ink }: { value: CardVisual; onChange: (v: CardVisual) => void; ink: Ink }) {
   const bg = inkHex(ink);
   const fg = inkText(bg);
   return (
     <RadioGroup aria-label="Visual" value={value} onValueChange={(v) => onChange(v as CardVisual)}
-      className="-mx-1 flex gap-2 overflow-x-auto px-1 pt-1 pb-2 [scrollbar-width:thin]">
+      // Two rows that scroll sideways: every visual stays in reach without a long strip.
+      className="-mx-1 grid auto-cols-[4.5rem] grid-flow-col grid-rows-2 gap-2 overflow-x-auto px-1 pt-1 pb-2 [scrollbar-width:thin]">
       {VISUALS.map((visual) => (
         <Radio.Root key={visual} value={visual}
           className="group/tile relative flex w-[4.5rem] shrink-0 cursor-pointer flex-col items-center gap-1 outline-none focus-visible:[&>svg]:ring-2 focus-visible:[&>svg]:ring-text">

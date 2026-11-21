@@ -76,11 +76,15 @@ export const INKS = [
 ] as const;
 
 export type InkId = (typeof INKS)[number]["id"];
+/** A palette ink, or any colour picked by hand as "#rrggbb". */
+export type Ink = InkId | `#${string}`;
+export const isHexInk = (v: string): v is `#${string}` => /^#[0-9a-f]{6}$/i.test(v);
 export const CLASSIC_INKS = INKS.slice(0, 8) as unknown as readonly (typeof INKS)[0 | 1 | 2 | 3 | 4 | 5 | 6 | 7][];
 export type ClassicInkId = (typeof INKS)[0 | 1 | 2 | 3 | 4 | 5 | 6 | 7]["id"];
 
 /** "deep-rose-dusty" reads "Deep rose dusty"; "redviolet" reads "Red-violet". */
-export function inkName(id: InkId): string {
+export function inkName(id: Ink): string {
+  if (isHexInk(id)) return `Custom ${id.toUpperCase()}`;
   const words = id === "redviolet" ? "red-violet" : id.replace(/-/g, " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -88,7 +92,7 @@ export function inkName(id: InkId): string {
 const LIGHT = "#EEEBE4";
 const DARK = "#0F0F10";
 
-export const inkHex = (id: InkId) => INKS.find((i) => i.id === id)!.hex;
+export const inkHex = (id: Ink): string => (isHexInk(id) ? id : INKS.find((i) => i.id === id)!.hex);
 
 function rgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
@@ -150,8 +154,9 @@ export function nearestInk(color: [number, number, number]): InkId | null {
 }
 
 /** The classic closest to an ink: the visuals pair accent colours by classic. */
-export function classicOf(id: InkId): ClassicInkId {
-  return closest(LAB.find((i) => i.id === id)!.lab, LAB.slice(0, 8)) as ClassicInkId;
+export function classicOf(id: Ink): ClassicInkId {
+  const lab = isHexInk(id) ? oklab(rgb(id)) : LAB.find((i) => i.id === id)!.lab;
+  return closest(lab, LAB.slice(0, 8)) as ClassicInkId;
 }
 
 /** A stable ink for anything without a usable cover: djb2 over the seed. */

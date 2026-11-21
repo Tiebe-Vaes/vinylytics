@@ -58,14 +58,6 @@ describe("eraDetail", () => {
     expect(detail!.peakWeek).toEqual({ index: 4, minutes: 140 });
   });
 
-  it("splits the top eight into Side A and Side B, A taking the odd one", async () => {
-    const a = await eraDetail("2026-01-05");
-    expect([a!.sides.a.length, a!.sides.b.length]).toEqual([4, 4]);
-    const b = await eraDetail("2026-02-09");
-    expect([b!.sides.a.length, b!.sides.b.length]).toEqual([2, 1]);
-    expect(b!.sides.a[0].uri).toBe(b!.tracks[0].uri);
-  });
-
   it("returns null for an unknown era", async () => {
     expect(await eraDetail("1999-01-04")).toBeNull();
   });

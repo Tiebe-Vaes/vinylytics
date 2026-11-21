@@ -1,4 +1,4 @@
-import { INKS, type InkId } from "./ink";
+import { INKS, isHexInk, type Ink } from "./ink";
 
 export const CARD_SIZES = { post: { width: 1080, height: 1350 }, story: { width: 1080, height: 1920 } } as const;
 export type CardFormat = keyof typeof CARD_SIZES;
@@ -28,15 +28,21 @@ export function presetFields(_kind: CardKind, density: Density): CardField[] {
 }
 
 /** `defaultVisual` lets one card (a recap slide) pick its own visual over the kind's default. */
-export function cardOptions(q: URLSearchParams, kind: CardKind, defaultInk: InkId, defaultVisual?: CardVisual) {
+/** What a card shows before anyone picks: the facts that carry each kind. A ranking is its list. */
+const DEFAULT_FIELDS: Record<CardKind, CardField[]> = {
+  era: ["cover", "stat"], top: ["period", "rows"], item: ["cover", "lead", "stat"], recap: ["lead", "stat"],
+};
+
+export function cardOptions(q: URLSearchParams, kind: CardKind, defaultInk: Ink, defaultVisual?: CardVisual) {
   const density = DENSITIES.find((d) => d === q.get("density")) ?? "light";
   const listed = q.get("fields")?.split(",");
+  const ink = q.get("ink") ?? "";
   return {
     // A chart shared from its grid view looks like that grid unless a visual was picked.
     visual: VISUALS.find((v) => v === q.get("visual")) ?? (kind === "top" && q.get("view") === "grid" ? "mosaic" : defaultVisual ?? DEFAULT_VISUAL[kind]),
     format: q.get("format") === "story" ? "story" as const : "post" as const,
-    ink: INKS.find((i) => i.id === q.get("ink"))?.id ?? defaultInk,
+    ink: (isHexInk(ink) ? ink : INKS.find((i) => i.id === ink)?.id) ?? defaultInk,
     density,
-    fields: listed ? FIELDS.filter((f) => listed.includes(f)) : presetFields(kind, density),
+    fields: listed ? FIELDS.filter((f) => listed.includes(f)) : q.has("density") ? presetFields(kind, density) : DEFAULT_FIELDS[kind],
   };
 }

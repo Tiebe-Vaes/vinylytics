@@ -22,8 +22,6 @@ export type EraDetail = {
   /** The song most streamed in the era's last 7 days. */
   closer: EraTrack | null;
   peakWeek: { index: number; minutes: number };
-  /** The top eight as a record: Side A takes the odd one. */
-  sides: { a: EraTrack[]; b: EraTrack[] };
 };
 
 const STREAM = sql`ms_played >= 30000`;
@@ -78,8 +76,6 @@ export async function eraDetail(id: string): Promise<EraDetail | null> {
   // Ties go to the earliest day, as the old ORDER BY minutes DESC, day did.
   const topDay = byDay.reduce<{ day: string; minutes: number } | null>((best, d) => (!best || d.minutes > best.minutes ? d : best), null);
   const top = rowsOf<EraTrack>(tracks);
-  const eight = top.slice(0, 8);
-  const half = Math.ceil(eight.length / 2);
   // Ties go to the earliest week.
   const peak = weekly.reduce((best, minutes, index) => (minutes > best.minutes ? { index, minutes } : best), { index: 0, minutes: weekly[0] ?? 0 });
   return {
@@ -91,7 +87,6 @@ export async function eraDetail(id: string): Promise<EraDetail | null> {
     firstTrack: rowsOf<EraTrack>(first)[0] ?? null,
     closer: rowsOf<EraTrack>(closing)[0] ?? null,
     peakWeek: { index: peak.index, minutes: Math.round(peak.minutes) },
-    sides: { a: eight.slice(0, half), b: eight.slice(half) },
   };
 }
 

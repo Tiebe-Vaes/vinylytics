@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { Check, ChevronDown } from "lucide-react";
-import { CLASSIC_INKS, INKS, inkHex, inkName, inkText, type InkId } from "@/lib/ink";
+import { CLASSIC_INKS, INKS, inkHex, inkName, inkText, isHexInk, type Ink, type InkId } from "@/lib/ink";
 import { cn } from "@/lib/utils";
 
 const KEY = "vinylytics:recent-inks";
@@ -42,7 +42,7 @@ function Swatch({ id, label, big }: { id: InkId; label?: string; big?: boolean }
  * the full palette one tap away. Expands inline: a native modal <dialog> sits in the top layer,
  * so a portalled popover would open behind it.
  */
-export function InkPicker({ value, eraInk, eraLabel, onChange }: { value: InkId; eraInk: InkId; eraLabel: string; onChange: (id: InkId) => void }) {
+export function InkPicker({ value, eraInk, eraLabel, onChange }: { value: Ink; eraInk: Ink; eraLabel: string; onChange: (id: Ink) => void }) {
   // The composer only mounts after a click, never on the server, so storage can be read up front.
   const [recent, setRecent] = useState<InkId[]>(readRecent);
   const [more, setMore] = useState(false);
@@ -56,14 +56,21 @@ export function InkPicker({ value, eraInk, eraLabel, onChange }: { value: InkId;
   }
 
   const quick = [...new Set<InkId>([...recent, ...CLASSIC_INKS.map((i) => i.id)])].filter((id) => id !== eraInk);
+  const eraSwatch = isHexInk(eraInk) ? null : eraInk;
   return (
     <fieldset className="min-w-0">
       <legend className="mb-2 font-semibold">Ink · {inkName(value)}</legend>
-      <RadioGroup aria-label="Ink" value={value} onValueChange={(v) => pick(v as InkId)} className="grid gap-3">
+      <RadioGroup aria-label="Ink" value={isHexInk(value) ? "" : value} onValueChange={(v) => pick(v as InkId)} className="grid gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Swatch id={eraInk} label={eraLabel} big />
+          {eraSwatch && <Swatch id={eraSwatch} label={eraLabel} big />}
           {quick.slice(0, 10).map((id) => <div key={id} className="w-9"><Swatch id={id} /></div>)}
         </div>
+        {/* Any colour at all; the type colour follows it so the card stays readable. */}
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+          <input type="color" value={inkHex(value)} onChange={(e) => onChange(e.target.value as Ink)}
+            className="size-11 cursor-pointer border border-strong bg-transparent p-0.5" />
+          Pick any colour{isHexInk(value) && <span className="nums font-normal text-muted-text">{value.toUpperCase()}</span>}
+        </label>
         <button type="button" aria-expanded={more} aria-controls={panel} onClick={() => setMore(!more)}
           className="flex min-h-11 items-center gap-2 self-start text-sm font-semibold underline-offset-4 hover:underline">
           More colours <ChevronDown className={cn("size-4 transition-transform duration-200", more && "rotate-180")} aria-hidden="true" />

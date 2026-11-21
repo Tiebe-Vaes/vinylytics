@@ -1,4 +1,4 @@
-import { classicOf, inkHex, inkText, type ClassicInkId, type InkId } from "@/lib/ink";
+import { classicOf, inkHex, inkText, type ClassicInkId, type Ink, type InkId } from "@/lib/ink";
 import type { CardVisual } from "@/lib/card-options";
 
 /**
@@ -40,7 +40,7 @@ export function shade(hex: string, amount: number): string {
 }
 
 type Props = {
-  visual: CardVisual; size: number; ink: InkId; series?: number[];
+  visual: CardVisual; size: number; ink: Ink; series?: number[];
   artwork: string | null; badge?: string; caption?: string; edition: string; covers?: (string | null)[];
 };
 

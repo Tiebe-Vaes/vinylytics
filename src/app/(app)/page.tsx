@@ -4,9 +4,15 @@ import { NowPlayingCard } from "@/components/music/now-playing-card";
 import { SpotifyAttribution } from "@/components/music/attribution";
 import { Panel } from "@/components/panel";
 import { Cover } from "@/components/sleeve/cover";
-import { Shelf } from "@/components/sleeve/shelf";
-import { eraSpan } from "@/components/sleeve/sleeve";
+import { Crate } from "@/components/sleeve/crate";
+import { eraHours, eraSpan } from "@/components/sleeve/sleeve";
 import { EraTimeline } from "@/components/sleeve/era-timeline";
+import { Shelf } from "@/components/sleeve/shelf";
+import { topItems } from "@/lib/spotify/charts";
+import { pageQuery, parseChartFilters } from "@/lib/spotify/chart-filters";
+import { chartPatterns } from "@/lib/spotify/chart-patterns";
+import type { Range } from "@/lib/spotify/types";
+import { CHART_KEYS, ChartsView, PatternsView } from "./charts/charts-view";
 import { roastWeek } from "@/lib/roast";
 import { getEras } from "@/lib/spotify/eras-data";
 import { topArtistsDb } from "@/lib/spotify/queries";
@@ -44,13 +50,21 @@ async function Turntable() {
   );
 }
 
-export default async function ShelfPage() {
+async function Patterns({ range }: { range: Range }) {
+  return <PatternsView {...await chartPatterns(range)} />;
+}
+
+/** Home: your eras as a record crate, the charts under it. (Shelf and Charts used to be two tabs.) */
+export default async function CratePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const now = new Date();
   const year = localDateKey(now).slice(0, 4);
-  const [{ eras }, week, top] = await Promise.all([
+  const query = pageQuery(await searchParams, CHART_KEYS);
+  const { kind, sort, window, valid } = parseChartFilters(query);
+  const [{ eras }, week, top, items] = await Promise.all([
     getEras(),
     weekSummary(),
     hasDb() ? topArtistsDb({ from: new Date(now.getTime() - WEEK_MS), to: now }, 3) : Promise.resolve([]),
+    valid ? topItems({ kind, sort, from: window?.from ?? null, to: window?.to ?? null, limit: 20 }) : Promise.resolve([]),
   ]);
 
   const latestEra = eras.at(-1);
@@ -62,14 +76,16 @@ export default async function ShelfPage() {
 
       <section aria-labelledby="shelf-title">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-          <h1 id="shelf-title" className="display text-6xl sm:text-8xl">Your shelf</h1>
+          <h1 id="shelf-title" className="display text-6xl sm:text-8xl">Your crate</h1>
           {latestEra && <ShareButton href={`/api/card/era/${latestEra.id}`} filename={`vinylytics-${latestEra.id}.png`}
-            title={latestEra.name} defaultInk={latestEra.ink} label="Share latest era"
-            preview={{ cover: "Era artwork", period: eraSpan(latestEra), lead: latestEra.lead, stat: `${Math.round(latestEra.minutes).toLocaleString("en-GB")} minutes`, rows: "Top songs" }} />}
+            title={latestEra.name} defaultInk={latestEra.ink} label="Share latest era" rename={{ eraId: latestEra.id, name: latestEra.name }}
+            preview={{ cover: "Era artwork", period: eraSpan(latestEra), lead: latestEra.lead, stat: `${eraHours(latestEra)} hours` }} />}
         </div>
-        <EraTimeline eras={eras} today={localDateKey(now)} />
-        <Shelf eras={eras} />
+        {eras.length ? <Crate eras={eras} /> : <Shelf eras={eras} />}
+        <div className="mt-6"><EraTimeline eras={eras} today={localDateKey(now)} /></div>
       </section>
+
+      <ChartsView query={query} items={items} patterns={<Suspense fallback={<Skeleton className="mt-10 h-56" />}><Patterns range={window} /></Suspense>} />
 
       <Link href={`/recap?year=${year}`} className="group flex flex-wrap items-end justify-between gap-4 border-y border-current bg-text px-5 py-6 text-ground sm:px-7">
         <span className="text-2xl font-bold tracking-tight sm:text-3xl">{year} in music</span>

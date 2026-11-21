@@ -2,18 +2,19 @@
 
 import { Check } from "lucide-react";
 import { FIELDS, FIELD_LABELS, type CardField, type CardKind } from "@/lib/card-options";
-import { inkHex, inkText, type InkId } from "@/lib/ink";
+import { inkHex, inkText, type Ink } from "@/lib/ink";
 
 /** Each optional fact as a card showing its real value; on cards fill with the ink. */
 export function FieldToggles({ kind, fields, preview, ink, onToggle }: {
-  kind: CardKind; fields: CardField[]; preview?: Partial<Record<CardField, string>>; ink: InkId; onToggle: (field: CardField) => void;
+  kind: CardKind; fields: CardField[]; preview?: Partial<Record<CardField, string>>; ink: Ink; onToggle: (field: CardField) => void;
 }) {
   const bg = inkHex(ink);
   const fg = inkText(bg);
   return (
     <fieldset><legend className="mb-2 font-semibold">Show on card</legend>
       <div className="grid grid-cols-2 gap-2">
-        {FIELDS.map((f) => {
+        {/* A fact without a value on this card is not worth offering: "Favourite artist" alone says nothing. */}
+        {(preview ? FIELDS.filter((f) => preview[f]) : FIELDS).map((f) => {
           const on = fields.includes(f);
           const value = preview?.[f];
           return (
