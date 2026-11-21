@@ -18,7 +18,7 @@ export type DeckItem = {
 };
 
 /** A 1080-wide card scaled down to whatever width its slot has. */
-function Scaled({ children, label }: { children: ReactNode; label: string }) {
+export function Scaled({ children, label }: { children: ReactNode; label: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   useEffect(() => {
