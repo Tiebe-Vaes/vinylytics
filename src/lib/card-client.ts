@@ -5,6 +5,7 @@ import satori from "satori";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import { CARD_FONT_FILES, type CardFont, type CardOptions, type CardPhoto } from "@/lib/card-layout";
 import { specElement, type CardSpec } from "@/lib/card-spec";
+import { artName } from "@/lib/card-options";
 
 const ASSETS = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/browser`;
 let ready: Promise<CardFont[]> | null = null;
@@ -47,6 +48,8 @@ export async function dataUri(url: string | null | undefined): Promise<string | 
 
 export async function specPng(spec: CardSpec, artwork: string | null, options: CardOptions, photo?: CardPhoto | null): Promise<Blob> {
   const fonts = await clientCardFonts();
+  const art = artName(options.visual);
+  if (art && !options.art) options.art = (await dataUri(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/card-art/${art}.png`)) ?? undefined;
   const { element, size } = specElement(spec, artwork, options, photo);
   const svg = await satori(element, { ...size, fonts });
   const png = new Resvg(svg).render().asPng();

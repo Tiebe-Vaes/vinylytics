@@ -41,6 +41,7 @@ const serverConfig: NextConfig = {
       "./node_modules/@fontsource/big-shoulders/files/big-shoulders-latin-900-normal.woff",
       "./node_modules/@fontsource/archivo/files/archivo-latin-400-normal.woff",
       "./node_modules/@fontsource/archivo/files/archivo-latin-600-normal.woff",
+      "./public/card-art/*.png",
     ],
   },
 };

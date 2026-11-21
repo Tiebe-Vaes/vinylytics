@@ -42,6 +42,8 @@ export function shade(hex: string, amount: number): string {
 type Props = {
   visual: CardVisual; size: number; ink: Ink; series?: number[];
   artwork: string | null; badge?: string; caption?: string; edition: string; covers?: (string | null)[];
+  /** The drawing for an art-* visual. */
+  art?: string;
 };
 
 const display = { fontFamily: "Big Shoulders", fontWeight: 900 as const, textTransform: "uppercase" as const };
@@ -69,7 +71,7 @@ function LabelArt({ src, cx, cy, r, size }: { src: string | null; cx: number; cy
   return <img src={src} alt="" width={d} height={d} style={{ position: "absolute", left: ((cx - r) * size) / 100, top: ((cy - r) * size) / 100, borderRadius: d / 2, objectFit: "cover" }} />;
 }
 
-export function CardVisualBox({ visual, size, ink, series, artwork, badge, caption, edition, covers }: Props) {
+export function CardVisualBox({ visual, size, ink, series, artwork, badge, caption, edition, covers, art }: Props) {
   const bg = inkHex(ink);
   const fg = inkText(bg);
   const accent = inkHex(PARTNER[classicOf(ink)]);
@@ -77,6 +79,12 @@ export function CardVisualBox({ visual, size, ink, series, artwork, badge, capti
   const svg = (children: React.ReactNode) => (
     <svg width={size} height={size} viewBox="0 0 100 100" style={{ position: "absolute", left: 0, top: 0 }}>{children}</svg>
   );
+
+  if (visual.startsWith("art-")) {
+    if (!art) return null;
+    // eslint-disable-next-line @next/next/no-img-element -- Satori renders an embedded image into the PNG.
+    return <img src={art} alt="" width={size} height={size} style={{ objectFit: "contain", alignSelf: "center" }} />;
+  }
 
   if (visual === "cover") {
     if (!artwork) return null;
@@ -223,6 +231,65 @@ export function CardVisualBox({ visual, size, ink, series, artwork, badge, capti
       return <rect key={i} x={4 + i * step} y={96 - h} width={step * 0.68} height={h} fill={fg} />;
     }))}</div>;
   }
+
+  // Objects from a music life: drawn flat in the card's ink, its partner accent and record black.
+  if (visual === "cassette") return (
+    <div style={box}>{svg(<>
+      <rect x={4} y={18} width={92} height={62} rx={6} fill={accent} />
+      <rect x={12} y={24} width={76} height={20} rx={2} fill={fg} />
+      <rect x={24} y={50} width={52} height={18} rx={9} fill={RECORD} />
+      {[34, 66].map((cx) => <g key={cx}><circle cx={cx} cy={59} r={7} fill={fg} /><circle cx={cx} cy={59} r={2.6} fill={RECORD} /></g>)}
+      <path d="M22 80 L28 70 L72 70 L78 80 Z" fill={shade(accent, 0.25)} />
+    </>)}</div>
+  );
+  if (visual === "ticket") {
+    const text = inkText(accent);
+    return (
+      <div style={box}>
+        {svg(<>
+          <path d="M4 26 H96 V40 A8 8 0 0 0 96 56 V74 H4 V56 A8 8 0 0 0 4 40 Z" fill={accent} transform="rotate(-6 50 50)" />
+          <line x1={70} y1={24} x2={72} y2={76} stroke={text} strokeWidth={0.8} strokeDasharray="2 2" transform="rotate(-6 50 50)" />
+        </>)}
+        <div style={{ ...display, position: "absolute", left: size * 0.08, top: size * 0.36, width: size * 0.6, display: "flex", justifyContent: "center", color: text, fontSize: size * 0.12, transform: "rotate(-6deg)" }}>{badge ?? "ADMIT ONE"}</div>
+        {caption && <div style={{ position: "absolute", left: size * 0.08, top: size * 0.53, width: size * 0.6, display: "flex", justifyContent: "center", color: text, fontSize: Math.max(12, size * 0.034), fontWeight: 600, transform: "rotate(-6deg)" }}>{caption}</div>}
+      </div>
+    );
+  }
+  if (visual === "headphones") return (
+    <div style={box}>{svg(<>
+      <path d="M18 62 V48 A32 32 0 0 1 82 48 V62" fill="none" stroke={fg} strokeWidth={7} strokeLinecap="round" />
+      <rect x={8} y={54} width={20} height={34} rx={8} fill={accent} />
+      <rect x={72} y={54} width={20} height={34} rx={8} fill={accent} />
+      <rect x={14} y={60} width={8} height={22} rx={4} fill={RECORD} />
+      <rect x={78} y={60} width={8} height={22} rx={4} fill={RECORD} />
+    </>)}</div>
+  );
+  if (visual === "cd") return (
+    <div style={box}>{svg(<>
+      <circle cx={50} cy={50} r={46} fill={fg} />
+      <path d="M50 4 A46 46 0 0 1 96 50 L50 50 Z" fill={accent} opacity={0.55} />
+      <path d="M4 50 A46 46 0 0 1 50 4 L50 50 Z" fill={inkHex(STACK[classicOf(ink)][1])} opacity={0.35} />
+      {[40, 32, 24].map((r) => <circle key={r} cx={50} cy={50} r={r} fill="none" stroke={bg} strokeWidth={0.5} opacity={0.5} />)}
+      <circle cx={50} cy={50} r={13} fill={bg} />
+      <circle cx={50} cy={50} r={5} fill={RECORD} />
+    </>)}</div>
+  );
+  if (visual === "speaker") return (
+    <div style={box}>{svg(<>
+      <rect x={22} y={4} width={56} height={92} rx={4} fill={RECORD} />
+      <circle cx={50} cy={26} r={11} fill={accent} /><circle cx={50} cy={26} r={4} fill={RECORD} />
+      <circle cx={50} cy={66} r={22} fill={accent} /><circle cx={50} cy={66} r={14} fill={shade(accent, 0.3)} /><circle cx={50} cy={66} r={6} fill={RECORD} />
+    </>)}</div>
+  );
+  if (visual === "mic") return (
+    <div style={box}>{svg(<>
+      <rect x={34} y={6} width={32} height={46} rx={16} fill={fg} />
+      {[16, 24, 32, 40].map((y) => <line key={y} x1={36} y1={y} x2={64} y2={y} stroke={RECORD} strokeWidth={1} opacity={0.5} />)}
+      <path d="M26 40 A24 24 0 0 0 74 40" fill="none" stroke={accent} strokeWidth={5} />
+      <rect x={47} y={64} width={6} height={22} fill={accent} />
+      <rect x={30} y={86} width={40} height={6} rx={3} fill={accent} />
+    </>)}</div>
+  );
 
   // dots: one per bucket in a roughly 3:2 grid, sized by value.
   const dots = shape(series, 52);

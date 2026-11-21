@@ -124,7 +124,7 @@ export function cardElement(card: CardContent, artwork: string | null, options: 
       <div style={{ position: "relative", display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", gap: story ? 28 : 18,
         ...(rows.length ? {} : { alignItems: "center", textAlign: "center" as const }) }}>
         {hasVisual && (
-          <CardVisualBox visual={visual} size={coverSize} ink={ink} series={card.series} artwork={artwork}
+          <CardVisualBox visual={visual} size={coverSize} ink={ink} series={card.series} artwork={artwork} art={options.art}
             badge={card.badge} caption={card.caption} covers={card.covers} edition={card.edition.replace(/\s+\/\s+/, " / ")} />
         )}
         {fields.includes("lead") && card.lead && leadFirst && <span style={{ ...singleLine, fontSize: 37, fontWeight: 600 }}>{card.lead}</span>}

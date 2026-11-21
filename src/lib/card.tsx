@@ -5,6 +5,7 @@ import { ImageResponse } from "next/og";
 import { fetchCover } from "@/lib/spotify/cover-image";
 import { CARD_FONT_FILES, cardWantsCover, type CardContent, type CardFont } from "@/lib/card-layout";
 import { specElement, specOptions, withDemo, type CardSpec } from "@/lib/card-spec";
+import { artName } from "@/lib/card-options";
 import { demoAllowed } from "@/lib/env";
 
 /**
@@ -53,7 +54,10 @@ export async function renderSpec(req: Request, input: CardSpec) {
   if (q.get("as") === "json") return Response.json(spec, { headers: { "Cache-Control": "private, no-store" } });
   const wantsCover = spec.type === "content" && cardWantsCover(req, spec.card);
   const [cardFontList, artwork] = await Promise.all([cardFonts(), wantsCover ? coverData(spec.card.cover) : null]);
-  const { element, size } = specElement(spec, artwork, specOptions(q, spec));
+  const options = specOptions(q, spec);
+  const art = artName(options.visual);
+  if (art) options.art = `data:image/png;base64,${(await readFile(path.join(process.cwd(), "public", "card-art", `${art}.png`))).toString("base64")}`;
+  const { element, size } = specElement(spec, artwork, options);
   return new ImageResponse(element, { ...size, fonts: cardFontList, headers: { "Cache-Control": "private, no-store" } });
 }
 

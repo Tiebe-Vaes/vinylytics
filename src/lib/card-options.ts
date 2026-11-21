@@ -7,11 +7,17 @@ export const DENSITIES = ["minimal", "light", "balanced", "detailed", "maximal"]
 export type Density = (typeof DENSITIES)[number];
 export const FIELDS = ["period", "lead", "cover", "stat", "rows"] as const;
 /** The card's one visual element. "cover" is the plain artwork; the rest draw from the card's own data. */
-export const VISUALS = ["sleeve", "grooves", "turntable", "label", "stack", "sticker", "waveform", "dots", "mosaic", "cover"] as const;
+export const VISUALS = ["sleeve", "grooves", "turntable", "label", "stack", "sticker", "waveform", "dots", "mosaic", "cassette", "ticket", "headphones", "cd", "speaker", "mic",
+  "art-boombox", "art-cassette", "art-crowd", "art-jukebox", "art-needle", "art-shopbag", "art-stack", "art-stage", "cover"] as const;
+/** Illustrated visuals: a drawing from public/card-art, loaded by the renderer as a data URI. */
+export const artName = (v: CardVisual) => (v.startsWith("art-") ? v.slice(4) : null);
 export type CardVisual = (typeof VISUALS)[number];
 export const VISUAL_LABELS: Record<CardVisual, string> = {
   sleeve: "Sleeve", grooves: "Grooves", turntable: "Turntable", label: "Label", stack: "Stack",
-  sticker: "Sticker", waveform: "Waveform", dots: "Dots", mosaic: "Mosaic", cover: "Cover only",
+  sticker: "Sticker", waveform: "Waveform", dots: "Dots", mosaic: "Mosaic",
+  cassette: "Cassette", ticket: "Ticket", headphones: "Headphones", cd: "CD", speaker: "Speaker", mic: "Mic",
+  "art-boombox": "Boombox", "art-cassette": "Tape", "art-crowd": "Crowd", "art-jukebox": "Jukebox", "art-needle": "Needle drop",
+  "art-shopbag": "Record bag", "art-stack": "Crate", "art-stage": "Stage", cover: "Cover only",
 };
 const DEFAULT_VISUAL: Record<CardKind, CardVisual> = { era: "sleeve", top: "stack", item: "turntable", recap: "dots" };
 export type CardField = (typeof FIELDS)[number];
@@ -43,6 +49,8 @@ export function cardOptions(q: URLSearchParams, kind: CardKind, defaultInk: Ink,
     format: q.get("format") === "story" ? "story" as const : "post" as const,
     ink: (isHexInk(ink) ? ink : INKS.find((i) => i.id === ink)?.id) ?? defaultInk,
     density,
+    /** The illustration for an art visual, as a data URI; renderers fill it in. */
+    art: undefined as string | undefined,
     fields: listed ? FIELDS.filter((f) => listed.includes(f)) : q.has("density") ? presetFields(kind, density) : DEFAULT_FIELDS[kind],
   };
 }
