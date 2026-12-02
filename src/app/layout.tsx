@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Archivo, Big_Shoulders } from "next/font/google";
 import { Queries } from "@/components/query-provider";
 import "./globals.css";
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`dark ${archivo.variable} ${bigShoulders.variable} h-full`}>
       <body className="min-h-full">
         <Queries>{children}</Queries>
+        <Analytics />
       </body>
     </html>
   );

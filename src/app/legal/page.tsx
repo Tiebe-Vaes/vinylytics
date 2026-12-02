@@ -35,7 +35,8 @@ export default function LegalPage() {
           <li>The city you type for &quot;Weather you&quot;, sent to Open-Meteo to find its weather.</li>
           <li>Compare links: the link you send carries your year and top 15 artist names. Anyone you give it to can read them.</li>
         </ul>
-        <p>No analytics, no ads, no tracking pixels, no selling or sharing of data. Delete everything at any time under Settings → Delete my data, or by clearing this site&apos;s data in your browser.</p>
+        <p>Page visits are counted with Vercel Web Analytics: anonymous, without cookies and without anything that identifies you. Your listening history is never part of it.</p>
+        <p>No ads, no tracking pixels, no selling or sharing of data. Delete everything at any time under Settings → Delete my data, or by clearing this site&apos;s data in your browser.</p>
       </Section>
 
       <Section id="terms" title="Terms of use">
@@ -48,7 +49,7 @@ export default function LegalPage() {
       <Section id="storage" title="Cookies & storage">
         <p>The browser version sets <strong>no cookies</strong>. It uses your browser&apos;s storage (IndexedDB) for your history and a service worker so the app opens fast and works offline.</p>
         <p>The hosted version sets <strong>one session cookie</strong> when you sign in, to keep you signed in.</p>
-        <p>All of this is strictly necessary for the app to work, so under EU rules no consent banner is needed. There are no third-party, analytics or advertising cookies. If that ever changes, you will be asked first.</p>
+        <p>All of this is strictly necessary for the app to work, so under EU rules no consent banner is needed. There are no third-party, analytics or advertising cookies: the visit counter above uses none. If that ever changes, you will be asked first.</p>
       </Section>
 
       <Section id="disclaimer" title="Disclaimer">
